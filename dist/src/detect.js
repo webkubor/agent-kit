@@ -2,6 +2,8 @@ import { accessSync, constants, existsSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { delimiter, join, resolve } from 'node:path';
 import { RUNTIMES } from './ui.js';
+import { detectLocalBrowsers, readPreferredBrowser, resolveLocalBrowser, } from './browsers.js';
+export { detectLocalBrowsers, readPreferredBrowser, resolveLocalBrowser, savePreferredBrowser } from './browsers.js';
 export function expandHome(p, homeDir = process.env.HOME ?? homedir()) {
     if (p === '~')
         return homeDir;
@@ -72,4 +74,17 @@ export function detectLocalAgents(options = {}) {
         };
     });
     return list.sort((a, b) => Number(b.installed) - Number(a.installed) || (b.lastActiveAt ?? 0) - (a.lastActiveAt ?? 0));
+}
+/** Unified local environment probe: detects AI agents and automation browsers together. */
+export function detectLocalEnvironment(options = {}) {
+    const agents = detectLocalAgents(options);
+    const browsers = detectLocalBrowsers(options);
+    const savedPreferred = options.browserSelection?.preferredId === undefined
+        ? readPreferredBrowser({ homeDir: options.homeDir })
+        : options.browserSelection.preferredId;
+    const browserDecision = resolveLocalBrowser(browsers, {
+        ...options.browserSelection,
+        preferredId: savedPreferred,
+    });
+    return { agents, browsers, browserDecision };
 }

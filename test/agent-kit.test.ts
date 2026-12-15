@@ -4,14 +4,22 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import {
+  BROWSERS,
   RUNTIMES,
   detectLocalAgents,
+  detectLocalBrowsers,
+  detectLocalEnvironment,
   getAgentBadgeDataUrl,
   getAgentBadgeSvg,
+  getBrowser,
+  getBrowserBadgeSvg,
   getRuntime,
   getSkillRoots,
   installMcpServer,
   readMcpServers,
+  readPreferredBrowser,
+  resolveLocalBrowser,
+  savePreferredBrowser,
 } from '../src/index.js';
 
 test('registry matches runtimes.json and resolves aliases', () => {
@@ -91,6 +99,97 @@ test('getSkillRoots expands ~ and discovers hermes profiles', () => {
     const roots = getSkillRoots({ homeDir: tmp, only: 'hermes' });
     assert.equal(roots.some((r) => r.label === 'hermes' && !r.exists), true);
     assert.equal(roots.some((r) => r.label === 'hermes:work' && r.exists), true);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('browser registry matches browsers.json and resolves aliases', () => {
+  const json = JSON.parse(readFileSync(new URL('../../registry/browsers.json', import.meta.url), 'utf8'));
+  assert.equal(json.browsers.length, BROWSERS.length);
+  assert.equal(getBrowser('litebrowser')?.id, 'lite-browser');
+  assert.equal(getBrowser('ego-browser')?.id, 'egolite');
+  assert.equal(getBrowser('playwright')?.id, 'playwright-chromium');
+  assert.match(getBrowserBadgeSvg('lite-browser', 24), /^<svg[^>]*width="24"/);
+});
+
+test('detectLocalBrowsers + resolveLocalBrowser handles 0, 1 (auto), multiple (choose/preferred/CI), and preferences', () => {
+  const tmp = mkdtempSync(join(tmpdir(), 'agent-kit-browsers-'));
+  try {
+    const emptyBin = join(tmp, 'empty-bin');
+    mkdirSync(emptyBin, { recursive: true });
+
+    // Use custom specs scoped inside tmp so host /Applications never leaks into the test.
+    const scopedSpecs = [
+      {
+        id: 'lite-browser', name: 'Lite Browser', kind: 'agent-cli' as const, color: '#0EA5E9',
+        cli: 'lite-browser', cdpCapable: true, supportsHeadless: true, supportsProfile: true, priority: 100,
+        darwinPaths: ['~/.local/bin/lite-browser'], linuxPaths: ['~/.local/bin/lite-browser'],
+      },
+      {
+        id: 'egolite', name: 'Ego Lite', kind: 'agent-cli' as const, color: '#8B5CF6',
+        cli: 'egolite', cdpCapable: true, supportsHeadless: true, supportsProfile: true, priority: 95,
+      },
+      {
+        id: 'adspower', name: 'AdsPower', kind: 'fingerprint' as const, color: '#2563EB',
+        cdpCapable: true, supportsHeadless: false, supportsProfile: true, priority: 75,
+        darwinPaths: ['~/Apps/AdsPower.app'], linuxPaths: ['~/Apps/AdsPower.app'],
+      },
+      {
+        id: 'playwright-chromium', name: 'Playwright Chromium', kind: 'headless-kernel' as const, color: '#2EAD33',
+        cdpCapable: true, supportsHeadless: true, supportsProfile: false, priority: 30, playwrightCache: true,
+      },
+    ];
+
+    // 0 installed -> none
+    const noneFound = detectLocalBrowsers({ homeDir: tmp, pathEnv: emptyBin, browsers: scopedSpecs });
+    assert.equal(resolveLocalBrowser(noneFound).status, 'none');
+
+    // 1 installed -> auto default (single-installed)
+    const localBin = join(tmp, '.local', 'bin');
+    mkdirSync(localBin, { recursive: true });
+    const litePath = join(localBin, 'lite-browser');
+    writeFileSync(litePath, '#!/bin/sh\necho ok\n');
+    chmodSync(litePath, 0o755);
+
+    const oneFound = detectLocalBrowsers({ homeDir: tmp, pathEnv: emptyBin, browsers: scopedSpecs });
+    const singleDecision = resolveLocalBrowser(oneFound);
+    assert.equal(singleDecision.status, 'auto');
+    if (singleDecision.status === 'auto') {
+      assert.equal(singleDecision.reason, 'single-installed');
+      assert.equal(singleDecision.selected.id, 'lite-browser');
+    }
+
+    // Multiple installed -> interactive asks user to choose; non-interactive auto picks highest priority
+    const egoPath = join(emptyBin, 'egolite');
+    writeFileSync(egoPath, '#!/bin/sh\necho ok\n');
+    chmodSync(egoPath, 0o755);
+    mkdirSync(join(tmp, 'Apps', 'AdsPower.app'), { recursive: true });
+
+    const multiFound = detectLocalBrowsers({ homeDir: tmp, pathEnv: emptyBin, browsers: scopedSpecs });
+    const chooseDecision = resolveLocalBrowser(multiFound, { interactive: true });
+    assert.equal(chooseDecision.status, 'choose');
+    assert.equal(chooseDecision.candidates.length, 3);
+    assert.equal(chooseDecision.recommended?.id, 'lite-browser');
+
+    const ciDecision = resolveLocalBrowser(multiFound, { interactive: false, requireHeadless: true });
+    assert.equal(ciDecision.status, 'auto');
+    if (ciDecision.status === 'auto') {
+      assert.equal(ciDecision.reason, 'non-interactive-default');
+      assert.equal(ciDecision.selected.id, 'lite-browser');
+      assert.equal(ciDecision.candidates.some((b) => b.id === 'adspower'), false);
+    }
+
+    // Persisting user preference resolves automatically in detectLocalEnvironment()
+    savePreferredBrowser('ego-browser', { homeDir: tmp });
+    assert.equal(readPreferredBrowser({ homeDir: tmp }), 'egolite');
+
+    const env = detectLocalEnvironment({ homeDir: tmp, pathEnv: emptyBin, browsers: scopedSpecs });
+    assert.equal(env.browserDecision.status, 'auto');
+    if (env.browserDecision.status === 'auto') {
+      assert.equal(env.browserDecision.reason, 'preferred');
+      assert.equal(env.browserDecision.selected.id, 'egolite');
+    }
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }

@@ -1,7 +1,7 @@
 {
   "name": "@webkubor/agent-kit",
-  "version": "0.1.0",
-  "description": "Cross-app local AI agent registry, detector, offline icons, MCP config merger, and skill root resolver. Zero runtime dependencies.",
+  "version": "0.2.0",
+  "description": "Cross-app local AI agent & automation browser registry, detector, offline icons, MCP config merger, and skill root resolver. Zero runtime dependencies.",
   "type": "module",
   "license": "MIT",
   "repository": {
@@ -30,6 +30,10 @@
     "./detect": {
       "types": "./dist/src/detect.d.ts",
       "import": "./dist/src/detect.js"
+    },
+    "./browsers": {
+      "types": "./dist/src/browsers.d.ts",
+      "import": "./dist/src/browsers.js"
     },
     "./mcp": {
       "types": "./dist/src/mcp.d.ts",

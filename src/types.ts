@@ -58,3 +58,62 @@ export interface SkillRoot {
   dir: string;
   exists: boolean;
 }
+
+export type BrowserKind = 'agent-cli' | 'fingerprint' | 'system-browser' | 'headless-kernel';
+
+export interface BrowserSpec {
+  id: string;
+  name: string;
+  kind: BrowserKind;
+  color: string;
+  cli?: string;
+  aliases?: readonly string[];
+  cdpCapable: boolean;
+  supportsHeadless: boolean;
+  supportsProfile: boolean;
+  priority: number;
+  darwinPaths?: readonly string[];
+  linuxPaths?: readonly string[];
+  win32Paths?: readonly string[];
+  playwrightCache?: boolean;
+}
+
+export interface DetectedBrowser {
+  id: string;
+  name: string;
+  kind: BrowserKind;
+  color: string;
+  installed: boolean;
+  path: string | null;
+  cdpCapable: boolean;
+  supportsHeadless: boolean;
+  supportsProfile: boolean;
+  priority: number;
+}
+
+export type BrowserSelectionDecision =
+  | {
+      status: 'none';
+      selected: null;
+      recommended: null;
+      candidates: DetectedBrowser[];
+    }
+  | {
+      status: 'auto';
+      selected: DetectedBrowser;
+      recommended: DetectedBrowser;
+      candidates: DetectedBrowser[];
+      reason: 'single-installed' | 'preferred' | 'non-interactive-default';
+    }
+  | {
+      status: 'choose';
+      selected: null;
+      recommended: DetectedBrowser;
+      candidates: DetectedBrowser[];
+    };
+
+export interface LocalEnvironmentReport {
+  agents: DetectedAgent[];
+  browsers: DetectedBrowser[];
+  browserDecision: BrowserSelectionDecision;
+}

@@ -1,6 +1,6 @@
 # @webkubor/agent-kit
 
-跨应用共用的本地 AI Agent 基础设施包：统一运行时清单、本地探测、离线 SVG 图标与兜底徽标、MCP 配置安全合并写入、Skill 根目录解析。**零运行时依赖**，支持 Node.js、浏览器/Tauri WebView，以及 Rust / Go / Python 直接消费 `registry/` 真源。
+跨应用共用的本地 AI Agent 与自动化浏览器基础设施包：统一运行时与浏览器清单、本地联合探测、单/多浏览器选择策略、离线 SVG 图标与兜底徽标、MCP 配置安全合并写入、Skill 根目录解析。**零运行时依赖**，支持 Node.js、浏览器/Tauri WebView，以及 Rust / Go / Python 直接消费 `registry/` 真源。
 
 ## 安装
 
@@ -24,6 +24,31 @@ for (const agent of agents) {
 ```
 
 返回字段包含：`id`、`name`、`cli`、`color`、`icon`、`installed`、`cliFound`、`cliPath`、`configExists`、`skillsExists`、`mcpExists`、`lastActiveAt`。
+
+---
+
+### 1.5 一站式联合探测 AI Agent + 自动化浏览器 / 指纹浏览器（Node）
+
+与探测 Agent 同构：自动扫描本机已安装的 `lite-browser`、`egolite`、指纹浏览器（`Camoufox` / `AdsPower` / `BitBrowser` / `HubStudio` / `MoreLogin`）、系统浏览器（`Chrome` / `Chromium` / `Edge` / `Brave`）与 `Playwright Chromium`，并按「扫到 1 个默认选中、扫到多个返回候选让用户选、选中后持久化偏好」统一决策：
+
+```ts
+import {
+  detectLocalEnvironment,
+  savePreferredBrowser,
+} from '@webkubor/agent-kit/detect';
+
+const { agents, browsers, browserDecision } = detectLocalEnvironment({
+  browserSelection: { requireCdp: true, interactive: true },
+});
+
+if (browserDecision.status === 'auto') {
+  console.log('自动选用浏览器:', browserDecision.selected.name, browserDecision.selected.path);
+} else if (browserDecision.status === 'choose') {
+  console.log('检测到多个浏览器，请用户选择:', browserDecision.candidates.map((b) => b.name));
+  // 用户选择后记住偏好，下次自动命中：
+  savePreferredBrowser(browserDecision.recommended.id);
+}
+```
 
 ---
 
@@ -82,6 +107,7 @@ const imgSrc = getAgentBadgeDataUrl('custom-agent', 24);
 
 非 JS 项目无需重写清单，直接嵌入或读取仓库内的静态真源：
 - 运行时元数据：`registry/runtimes.json`
+- 自动化浏览器清单：`registry/browsers.json`
 - 离线图标：`registry/icons/*.svg`
 
 ---
