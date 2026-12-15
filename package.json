@@ -49,7 +49,8 @@
   "scripts": {
     "build": "tsc",
     "typecheck": "tsc --noEmit",
-    "test": "npm run build && node --test dist/test/*.test.js"
+    "test": "npm run build && node --test dist/test/*.test.js",
+    "sync:icons": "node scripts/sync-icons.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
