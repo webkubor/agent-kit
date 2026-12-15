@@ -32,7 +32,7 @@
       "name": "Antigravity",
       "cli": "agy",
       "color": "#4285F4",
-      "icon": "googlegemini.svg",
+      "icon": "antigravity.svg",
       "configDir": "~/.gemini/antigravity",
       "skillsDir": "~/.gemini/antigravity/skills",
       "mcpConfig": "~/.gemini/antigravity/mcp_config.json",
