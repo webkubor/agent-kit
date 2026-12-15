@@ -20,24 +20,24 @@
   ],
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "types": "./dist/src/index.d.ts",
+      "import": "./dist/src/index.js"
     },
     "./ui": {
-      "types": "./dist/ui.d.ts",
-      "import": "./dist/ui.js"
+      "types": "./dist/src/ui.d.ts",
+      "import": "./dist/src/ui.js"
     },
     "./detect": {
-      "types": "./dist/detect.d.ts",
-      "import": "./dist/detect.js"
+      "types": "./dist/src/detect.d.ts",
+      "import": "./dist/src/detect.js"
     },
     "./mcp": {
-      "types": "./dist/mcp.d.ts",
-      "import": "./dist/mcp.js"
+      "types": "./dist/src/mcp.d.ts",
+      "import": "./dist/src/mcp.js"
     },
     "./skills": {
-      "types": "./dist/skills.d.ts",
-      "import": "./dist/skills.js"
+      "types": "./dist/src/skills.d.ts",
+      "import": "./dist/src/skills.js"
     }
   },
   "files": [
