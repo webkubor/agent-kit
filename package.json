@@ -1,6 +1,6 @@
 {
   "name": "@webkubor/agent-kit",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Cross-app local AI agent & automation browser registry, detector, offline icons, MCP config merger, and skill root resolver. Zero runtime dependencies.",
   "type": "module",
   "license": "MIT",

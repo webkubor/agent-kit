@@ -75,16 +75,18 @@ const res = installMcpServer('cursor', 'kyvault', {
 const servers = readMcpServers('cursor');
 ```
 
-> 支持 `claude`、`antigravity`、`cursor`、`opencode`、`gemini`、`dsh`、`magpie`、`hermes`（JSON 格式）；TOML 格式（如 `codex`）会安全返回 `status: 'unsupported-format'`。
+> 支持全部 9 个运行时：JSON 格式（`claude`、`antigravity`、`cursor`、`opencode`、`gemini`、`dsh`、`magpie`、`hermes`）与 **Codex TOML 格式**（`~/.codex/config.toml` 的 `[mcp_servers.<name>]` 及 `[mcp_servers.<name>.env]`），同步提供 `uninstallMcpServer()` 安全卸载。
 
 ---
 
-### 3. 解析各 Agent 的 Skill 根目录（Node）
+### 3. Skill 根目录解析、自动写入与规则标记块（Node）
 
 ```ts
-import { getSkillRoots } from '@webkubor/agent-kit/skills';
+import { getSkillRoots, installSkill, uninstallSkill, upsertMarkedBlock } from '@webkubor/agent-kit/skills';
 
 const roots = getSkillRoots(); // 展开 ~，并自动发现 ~/.hermes/profiles/*/skills
+installSkill('my-tool', skillMarkdown, { onlyInstalled: true }); // 幂等原子写入所有已装 Agent（含 Hermes profiles）
+upsertMarkedBlock('~/.clauderules', 'my-tool', ruleMarkdown);   // <!-- my-tool:begin/end --> 标记块更新 + 旧副本去重
 ```
 
 ---
