@@ -3,7 +3,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, wr
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { BROWSERS, RUNTIMES, detectLocalAgents, detectLocalBrowsers, detectLocalEnvironment, getAgentBadgeDataUrl, getAgentBadgeSvg, getBrowser, getBrowserBadgeSvg, getRuntime, getSkillRoots, installMcpServer, readMcpServers, readPreferredBrowser, resolveLocalBrowser, savePreferredBrowser, } from '../src/index.js';
+import { BROWSERS, RUNTIMES, detectLocalAgents, detectLocalBrowsers, detectLocalEnvironment, getAgentBadgeDataUrl, getAgentBadgeSvg, getBrowser, getBrowserBadgeSvg, getRuntime, getSkillRoots, installMcpServer, installSkill, readMcpServers, readPreferredBrowser, resolveLocalBrowser, savePreferredBrowser, uninstallMcpServer, uninstallSkill, upsertMarkedBlock, } from '../src/index.js';
 test('registry matches runtimes.json and resolves aliases', () => {
     const json = JSON.parse(readFileSync(new URL('../../registry/runtimes.json', import.meta.url), 'utf8'));
     assert.equal(json.runtimes.length, RUNTIMES.length);
@@ -59,8 +59,72 @@ test('installMcpServer safely backs up and merges JSON without clobbering existi
         assert.equal(parsed.theme, 'dark');
         assert.deepEqual(parsed.mcpServers.existing, { command: 'npx', args: ['foo'] });
         assert.deepEqual(readMcpServers('cursor', tmp).kyvault, { command: 'ky', args: ['mcp'] });
-        const tomlRes = installMcpServer('codex', 'kyvault', { command: 'ky' }, { homeDir: tmp });
-        assert.equal(tomlRes.status, 'unsupported-format');
+        const rmJson = uninstallMcpServer('cursor', 'kyvault', { homeDir: tmp });
+        assert.equal(rmJson.status, 'removed');
+        assert.equal(readMcpServers('cursor', tmp).kyvault, undefined);
+        assert.deepEqual(readMcpServers('cursor', tmp).existing, { command: 'npx', args: ['foo'] });
+        // Codex TOML MCP install, read, update, and uninstall preserving unrelated TOML sections
+        const codexDir = join(tmp, '.codex');
+        mkdirSync(codexDir, { recursive: true });
+        const tomlPath = join(codexDir, 'config.toml');
+        writeFileSync(tomlPath, 'model = "o3"\n\n[mcp_servers.other]\ncommand = "other-bin"\n');
+        const tomlInstall = installMcpServer('codex', 'kyvault', { command: 'ky', args: ['mcp'], env: { KY_PROFILE: 'work' } }, { homeDir: tmp });
+        assert.equal(tomlInstall.status, 'installed');
+        assert.equal(existsSync(`${tomlPath}.bak`), true);
+        const tomlServers = readMcpServers('codex', tmp);
+        assert.equal(tomlServers.other?.command, 'other-bin');
+        assert.deepEqual(tomlServers.kyvault, { command: 'ky', args: ['mcp'], env: { KY_PROFILE: 'work' } });
+        const tomlUpdate = installMcpServer('codex', 'kyvault', { command: 'ky', args: ['mcp', '--v2'] }, { homeDir: tmp });
+        assert.equal(tomlUpdate.status, 'updated');
+        assert.deepEqual(readMcpServers('codex', tmp).kyvault, { command: 'ky', args: ['mcp', '--v2'] });
+        const tomlRemove = uninstallMcpServer('codex', 'kyvault', { homeDir: tmp });
+        assert.equal(tomlRemove.status, 'removed');
+        const finalToml = readFileSync(tomlPath, 'utf8');
+        assert.match(finalToml, /model = "o3"/);
+        assert.match(finalToml, /\[mcp_servers\.other\]/);
+        assert.doesNotMatch(finalToml, /kyvault/);
+    }
+    finally {
+        rmSync(tmp, { recursive: true, force: true });
+    }
+});
+test('installSkill / uninstallSkill and upsertMarkedBlock work idempotently', () => {
+    const tmp = mkdtempSync(join(tmpdir(), 'agent-kit-skill-write-'));
+    try {
+        mkdirSync(join(tmp, '.claude', 'skills', 'keep-me'), { recursive: true });
+        writeFileSync(join(tmp, '.claude', 'skills', 'keep-me', 'SKILL.md'), 'keep');
+        mkdirSync(join(tmp, '.hermes', 'profiles', 'ops'), { recursive: true });
+        const installed = installSkill('demo-skill', '# Demo\nhello', {
+            homeDir: tmp,
+            agentIds: ['claude', 'hermes'],
+        });
+        assert.equal(installed.length, 3); // claude + hermes + hermes:ops
+        assert.equal(installed.every((a) => a.status === 'installed'), true);
+        const same = installSkill('demo-skill', '# Demo\nhello', {
+            homeDir: tmp,
+            agentIds: ['claude'],
+        });
+        assert.equal(same[0]?.status, 'unchanged');
+        const removed = uninstallSkill('demo-skill', { homeDir: tmp, agentIds: ['claude'] });
+        assert.equal(removed[0]?.status, 'removed');
+        assert.equal(existsSync(join(tmp, '.claude', 'skills', 'keep-me', 'SKILL.md')), true);
+        // Marked block: create -> unchanged -> dedupe unmarked duplicate -> stale detection
+        const rulesFile = join(tmp, '.clauderules');
+        const body = '# My Rule\nline 1\nline 2';
+        assert.equal(upsertMarkedBlock(rulesFile, 'mytool', body).status, 'created');
+        assert.equal(upsertMarkedBlock(rulesFile, 'mytool', body).status, 'unchanged');
+        // Inject an unmarked exact duplicate + user custom text
+        writeFileSync(rulesFile, `User note\n\n${body}\n\n${readFileSync(rulesFile, 'utf8')}`);
+        const deduped = upsertMarkedBlock(rulesFile, 'mytool', body);
+        assert.equal(deduped.status, 'deduped');
+        assert.equal(deduped.dedupedCount, 1);
+        const after = readFileSync(rulesFile, 'utf8');
+        assert.match(after, /User note/);
+        assert.equal(after.split('# My Rule').length - 1, 1);
+        // Stale legacy copy sharing only first heading line is preserved and flagged
+        writeFileSync(rulesFile, `# My Rule\nold deprecated text\n\n${after}`);
+        const stale = upsertMarkedBlock(rulesFile, 'mytool', body);
+        assert.equal(stale.hasStaleLegacyCopy, true);
     }
     finally {
         rmSync(tmp, { recursive: true, force: true });

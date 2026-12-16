@@ -1,3 +1,10 @@
+export interface AgentBrandStyle {
+    surfaceBg: string;
+    accentFg: string;
+    glyph: string;
+    borderChar: string;
+    tag: string;
+}
 export interface AgentRuntime {
     id: string;
     name: string;
@@ -11,6 +18,7 @@ export interface AgentRuntime {
     mcpFormat: 'json' | 'toml';
     sessionDir?: string;
     profiles?: boolean;
+    style?: AgentBrandStyle;
 }
 export interface DetectedAgent {
     id: string;
@@ -47,11 +55,41 @@ export interface McpInstallResult {
     backupPath: string | null;
     status: 'installed' | 'updated' | 'dry-run' | 'unsupported-format';
 }
+export interface McpUninstallResult {
+    agentId: string;
+    serverName: string;
+    configPath: string;
+    backupPath: string | null;
+    status: 'removed' | 'not-found' | 'dry-run' | 'unsupported-format';
+}
 export interface SkillRoot {
     agentId: string;
     label: string;
     dir: string;
     exists: boolean;
+}
+export interface SkillInstallOptions {
+    homeDir?: string;
+    agentIds?: readonly string[];
+    onlyInstalled?: boolean;
+    includeProfiles?: boolean;
+    dryRun?: boolean;
+    runtimes?: readonly AgentRuntime[];
+}
+export interface SkillAction {
+    agentId: string;
+    label: string;
+    path: string;
+    status: 'installed' | 'updated' | 'unchanged' | 'removed' | 'dry-run';
+}
+export interface MarkedBlockOptions {
+    dryRun?: boolean;
+}
+export interface MarkedBlockResult {
+    path: string;
+    status: 'created' | 'updated' | 'unchanged' | 'deduped' | 'dry-run';
+    dedupedCount: number;
+    hasStaleLegacyCopy: boolean;
 }
 export type BrowserKind = 'agent-cli' | 'fingerprint' | 'system-browser' | 'headless-kernel';
 export interface BrowserSpec {

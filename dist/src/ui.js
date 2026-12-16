@@ -11,6 +11,7 @@ export const RUNTIMES = [
         mcpKey: 'mcpServers',
         mcpFormat: 'json',
         sessionDir: '~/.claude/projects',
+        style: { surfaceBg: '#2B1B16', accentFg: '#F4B393', glyph: '✺', borderChar: '┃', tag: 'Anthropic · Warm Terracotta' },
     },
     {
         id: 'codex',
@@ -24,6 +25,7 @@ export const RUNTIMES = [
         mcpKey: 'mcp_servers',
         mcpFormat: 'toml',
         sessionDir: '~/.codex/sessions',
+        style: { surfaceBg: '#102721', accentFg: '#6EE7B7', glyph: '◈', borderChar: '▎', tag: 'OpenAI · Emerald Terminal' },
     },
     {
         id: 'antigravity',
@@ -37,6 +39,7 @@ export const RUNTIMES = [
         mcpKey: 'mcpServers',
         mcpFormat: 'json',
         sessionDir: '~/.gemini/antigravity/brain',
+        style: { surfaceBg: '#121F36', accentFg: '#93C5FD', glyph: '✦', borderChar: '▍', tag: 'DeepMind · Orbital Blue' },
     },
     {
         id: 'cursor',
@@ -49,6 +52,7 @@ export const RUNTIMES = [
         mcpConfig: '~/.cursor/mcp.json',
         mcpKey: 'mcpServers',
         mcpFormat: 'json',
+        style: { surfaceBg: '#1E1E24', accentFg: '#A1A1AA', glyph: '⌘', borderChar: '▌', tag: 'Cursor · Monolith Slate' },
     },
     {
         id: 'opencode',
@@ -61,6 +65,7 @@ export const RUNTIMES = [
         mcpConfig: '~/.config/opencode/opencode.json',
         mcpKey: 'mcp',
         mcpFormat: 'json',
+        style: { surfaceBg: '#13232C', accentFg: '#BAE6FD', glyph: '▸', borderChar: '▎', tag: 'OpenCode · Crisp Cyan TTY' },
     },
     {
         id: 'gemini',
@@ -73,6 +78,7 @@ export const RUNTIMES = [
         mcpConfig: '~/.gemini/settings.json',
         mcpKey: 'mcpServers',
         mcpFormat: 'json',
+        style: { surfaceBg: '#122138', accentFg: '#7DD3FC', glyph: '✧', borderChar: '┃', tag: 'Google · Prism Sapphire' },
     },
     {
         id: 'dsh',
@@ -85,6 +91,7 @@ export const RUNTIMES = [
         mcpConfig: '~/.dsh/mcp.json',
         mcpKey: 'mcpServers',
         mcpFormat: 'json',
+        style: { surfaceBg: '#151C3A', accentFg: '#A5B4FC', glyph: '⬡', borderChar: '▍', tag: 'DeepSeek · Cobalt Hex' },
     },
     {
         id: 'magpie',
@@ -97,6 +104,7 @@ export const RUNTIMES = [
         mcpConfig: '~/.config/magpie/mcp.json',
         mcpKey: 'mcpServers',
         mcpFormat: 'json',
+        style: { surfaceBg: '#211738', accentFg: '#C4B5FD', glyph: '◉', borderChar: '┃', tag: 'Magpie · Violet Library' },
     },
     {
         id: 'hermes',
@@ -110,6 +118,7 @@ export const RUNTIMES = [
         mcpKey: 'mcpServers',
         mcpFormat: 'json',
         profiles: true,
+        style: { surfaceBg: '#2C200E', accentFg: '#FCD34D', glyph: '❖', borderChar: '▌', tag: 'Hermes · Amber Multi-Profile' },
     },
 ];
 export function getRuntime(id) {
